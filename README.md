@@ -1,8 +1,26 @@
 # PP-Forensics
 
-Implementation and experiment results of *PP-Forensics: Encrypted Predicate Evaluation for Privacy-Preserving Vehicle Forensics* (ACM SAC 2027).
+**Encrypted Predicate Evaluation for Privacy-Preserving Vehicle Forensics**
 
-DoHyeon Kim\*, SangWoo Ha\*, Heesu Choi, Hyunmin Choi†, Seong-je Cho† (\* equal contribution, † corresponding authors)
+| | |
+| --- | --- |
+| Venue | ACM SAC 2027, Gwangju, Korea (April 5 to 9, 2027) |
+| Track | OSSP: Operating Systems and Software Platforms |
+| Type | Full paper |
+
+### Authors
+
+| Name | Affiliation |
+| --- | --- |
+| DoHyeon Kim\* | Dept. of AI-based Convergence, Dankook University |
+| SangWoo Ha\* | Dept. of Computer Science and Engineering, Dankook University |
+| Heesu Choi | Dept. of Software Science, Dankook University |
+| Hyunmin Choi† | Dept. of Software Science, Dankook University |
+| Seong-je Cho† | Dept. of Software Science, Dankook University |
+
+\* Equal contribution, † Corresponding authors
+
+Implementation and experiment results of the paper.
 
 An investigator asks a custodian, a third party that holds vehicle logs in plaintext, whether any record satisfies a forensic predicate. The custodian converts its records into a feature matrix, encrypts it under the investigator's public key, and evaluates the predicate over ciphertexts. The query parameters (a phone number, a center and a radius, a speed threshold, or the two ends of a time window) also arrive encrypted. The investigator decrypts a single bit, and the custodian learns neither the decision nor the query parameters.
 
