@@ -20,7 +20,7 @@ Answer yes-or-no questions about the speed of a vehicle before a crash. In a con
 | --- | --- | --- | --- | --- | --- |
 | Speed increase, Eq. (1) on adjacent slots | `detect_speed_increase` | none | 1 | 4 | the 11 speed samples |
 | Speed threshold, Eq. (1) | `detect_overspeed` | 60 km/h | 1 | 4 | the 11 speed samples |
-| Time window, Eq. (4) | `time_range` | -3,000 to -1,000 ms | 2 | 8 | all 32,768 slots |
+| Time window, Eq. (2) | `time_range` | -3,000 to -1,000 ms | 2 | 8 | all 32,768 slots |
 
 The threshold and the two bounds of the time window are chosen by the investigator and reach the custodian only as ciphertexts. The window runs from three seconds to one second before T0. Neither bound coincides with a recorded time, and the value -1 lies outside the window, so every padded slot can be checked against the plaintext decision. The speed predicates are scored on the rows that carry a speed.
 
@@ -45,7 +45,7 @@ All three predicates agreed with the plaintext decision on every scored slot in 
 
 Slot 0 has no earlier sample. The cyclic rotation compares it with the last padded slot (speed 0), so its speed-increase value is not scored in the paper (Table 8 shows "–").
 
-The circumstances reconstructed from the three bits are consistent with the EDR report: the vehicle accelerated continuously from five seconds before T0, exceeded 60 km/h from 2.02 s before T0 onward, and the queried window isolates four rows (slots 5 to 8) of that acceleration segment.
+The circumstances reconstructed from the three decisions are consistent with the EDR report: the vehicle accelerated continuously from five seconds before T0, exceeded 60 km/h from 2.02 s before T0 onward, and the queried window isolates four rows (slots 5 to 8) of that acceleration segment.
 
 The time window costs twice the other two predicates because it calls the step function once per bound. Encrypting the three query parameters takes 0.13 s.
 

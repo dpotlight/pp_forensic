@@ -21,7 +21,7 @@ The rows of each feature matrix are placed in the 32,768 slots of a single ciphe
 
 ## Predicate
 
-Radius predicate, Eq. (3), `HEForensicTest.compute_geofence_score`.
+Radius predicate, Eq. (4), `HEForensicTest.compute_geofence_score`.
 
 - Both the log coordinates and the query center are projected to EPSG:5186 meters before encryption and divided by the public normalization width L = 884,592 m. The circuit is a plain Euclidean distance in that plane, so no latitude-dependent factor stays in the circuit.
 - The squared distance is compared with the squared radius, which avoids a square root. One step call, 4 Btsp.
