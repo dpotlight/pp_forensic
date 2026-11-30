@@ -22,7 +22,7 @@
 
 Implementation and experiment results of the paper.
 
-An investigator asks a custodian, a third party that holds vehicle logs in plaintext, whether any record satisfies a forensic predicate. The custodian converts its records into a feature matrix, encrypts it under the investigator's public key, and evaluates the predicate over ciphertexts. The query parameters (a phone number, a center and a radius, a speed threshold, or the two ends of a time window) also arrive encrypted. The investigator decrypts a single bit, and the custodian learns neither the decision nor the query parameters.
+An investigator asks a custodian, a third party that holds vehicle logs in plaintext, whether any record satisfies a forensic predicate. The custodian converts its records into a feature matrix, encrypts it under the investigator's public key, and evaluates the predicate over ciphertexts. The query parameters (a phone number, a center and a radius, a speed threshold, or the two ends of a time window) also arrive encrypted. The investigator decrypts only the decision, masked by bounded noise, and the custodian learns neither the decision nor the query parameters.
 
 ## Layout
 
@@ -56,10 +56,10 @@ All five predicates are built from the step function of Eq. (1), a composite pol
 
 | Predicate | Input column | Step calls | Btsp. | Function in `operators/forensic_operator.py` |
 | --- | --- | --- | --- | --- |
-| Radius, Eq. (3) | `Lat_x1e5`, `Lon_x1e5` | 1 | 4 | `compute_geofence_score` |
-| Phone-number match, Eq. (4) on three digit groups | `Phone_number` | 6 | 27 | `detect_phone_match` |
-| Existence circuit (one-bit response) | match decisions | 1 | 4 | `detect_phone_exists` |
-| Time window, Eq. (4) | `T_rel_ms` | 2 | 8 | `time_range` |
+| Radius, Eq. (4) | `Lat_x1e5`, `Lon_x1e5` | 1 | 4 | `compute_geofence_score` |
+| Phone-number match, Eq. (2) on three digit groups | `Phone_number` | 6 | 27 | `detect_phone_match` |
+| Existence circuit (single-decision response, Section 4.4) | match decisions | 1 | 4 | `detect_phone_exists` |
+| Time window, Eq. (2) | `T_rel_ms` | 2 | 8 | `time_range` |
 | Speed increase, Eq. (1) on adjacent slots | `Speed_kmh` | 1 | 4 | `detect_speed_increase` |
 | Speed threshold, Eq. (1) | `Speed_kmh` | 1 | 4 | `detect_overspeed` |
 | Re-randomization of the response (Section 4.5) | response ciphertext | 0 | 0 | `rerandomize` |
@@ -79,15 +79,15 @@ Column names follow the paper. A value of -1 marks an unobserved field. Coordina
 
 The phone numbers, Bluetooth MAC address, IMEI, ICCID and the single location fix in `niro_call.csv` were substituted after the experiments. Each phone number keeps its first and last digit groups, and only the middle group is replaced, one to one, so every match count and every decision of Experiment 2 is unchanged.
 
-## Encoding (Section 4.3)
+## Encoding (Sections 4.2 and 6.2 to 6.4)
 
 Every input is divided by a public constant S so that it lies in [-1, 1].
 
 | Column | Encoding |
 | --- | --- |
-| `Lat_x1e5`, `Lon_x1e5` | Projected to EPSG:5186 meters, divided by the normalization width L = 884,592 m |
-| `Speed_kmh` | Divided by 200 |
-| `T_rel_ms` | Divided by 5,000, the maximum width of the time window |
+| `Lat_x1e5`, `Lon_x1e5` | Projected to EPSG:5186 meters, divided by the normalization width L = 884,592 m (eight degrees of latitude) |
+| `Speed_kmh` | Divided by 200, a public upper bound on road-vehicle speed |
+| `T_rel_ms` | Divided by 5,000, the length of the EDR pre-crash window in ms |
 | `Phone_number` | Zero-padded to 11 digits, split into digit groups of 3, 4 and 4, divided by 999, 9,999 and 9,999 |
 
 Unobserved fields are substituted before encryption with values fixed independently of any query: coordinates with a point more than 500 km from every recorded location, and phone numbers with the leading digit group 999, which no real number uses. Time and speed are left as they are.
@@ -122,7 +122,7 @@ With `HE_DEVICE=gpu`, `HEEngine` creates the context on the GPU and moves the ke
 
 ## Results
 
-All runtimes are means over 30 runs on the A100. Every query agreed with the plaintext decision on every scored slot. The plaintext baselines take a median of 0.126 ms per query.
+All runtimes are means over 30 runs on the A100. Every query agreed with the plaintext decision on every scored slot. The plaintext baseline takes 0.14 to 0.44 ms per query (mean, by predicate).
 
 | Experiment | Queries | Btsp. | Time (s) | Query encryption (s) |
 | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Performance evaluation, time (s) by the number of ciphertexts with Btsp. in pare
 
 The runtime grows linearly with the number of ciphertexts (R^2 >= 0.9999), adding about 0.44 s per ciphertext for each step call.
 
-Against the plaintext baseline, which evaluates the same conditions in 0.14 to 0.44 ms per query (Section 6.5):
+Against the plaintext baseline (Section 6.5):
 
 | Query | HE (s) | Plaintext (ms) | Ratio |
 | --- | --- | --- | --- |
@@ -152,7 +152,7 @@ Against the plaintext baseline, which evaluates the same conditions in 0.14 to 0
 | Speed increase | 0.45 | 0.44 | ~1,000x |
 | Time window | 0.88 | 0.14 | ~6,400x |
 
-## Re-randomization of the response (Section 4.5)
+## Re-randomization of the response (Sections 4.5 and 6.4)
 
 Before returning the result ciphertext, the custodian adds, under EncKey, a vector that repeats one value eta ~ U[-0.2, 0.2] in every slot (`HEForensicTest.rerandomize`). The same value in every slot cannot be removed by averaging over slots, and the step costs one fresh encryption and one addition, no level. `tools/rerandomize_check.py` takes all 17,580 decrypted Outputs recorded in `results/runs`, re-encrypts them, applies the step 20 times with fresh noise, and checks every decision (value > 0.5). It needs no GPU:
 
@@ -162,7 +162,7 @@ docker run --rm -v "$PWD":/w -w /w -e PYTHONPATH=/w \
 python3 tools/rerandomize_check.py --dry   # same check in NumPy, without HE
 ```
 
-Result (`results/rerandomize_check.txt`, HEaaN.Stat CPU, Intel Xeon Sapphire Rapids, 16 vCPU): the lowest Output read as 1 is 0.765 and the highest read as 0 is 1.3e-7, so no decision changes over 17,580 values x 20 draws; the flooding step takes 0.029 s per ciphertext.
+Result (`results/rerandomize_check.txt`, HEaaN.Stat CPU, Intel Xeon Sapphire Rapids, 16 vCPU): the lowest Output read as 1 is 0.765 and the highest read as 0 is 1.3e-7, and the existence outputs lie within 1e-9 of 0 or 1, so no decision changes over 17,580 values x 20 draws; the flooding step takes 0.029 s per ciphertext.
 
 ### Result files
 

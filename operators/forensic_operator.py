@@ -49,7 +49,7 @@ class HEForensicTest:
 
     def time_range(self, time_ctxt, enc_start, enc_end, range):
         """
-        Time-window predicate, Eq. (4): two step-function calls, one per bound.
+        Time-window predicate, Eq. (2): two step-function calls, one per bound.
         Both bounds are ciphertexts; range is the public normalization constant S.
         """
         ho = self.__ho
@@ -68,7 +68,7 @@ class HEForensicTest:
     def compute_geofence_score(self, enc_x, enc_y,
                                enc_center_x, enc_center_y, enc_radius):
         """
-        Radius predicate, Eq. (3). Marks slots inside the query circle. Coordinates are EPSG:5186 metres
+        Radius predicate, Eq. (4). Marks slots inside the query circle. Coordinates are EPSG:5186 metres
         divided by the public normalization width, both done in the clear
         before encryption, so the circuit holds no latitude dependent constant.
         The radius is normalized the same way and squared inside the circuit,
@@ -91,7 +91,7 @@ class HEForensicTest:
 
     def detect_phone_match(self, enc_segs, enc_lowers, enc_uppers):
         """
-        Phone-number match, Eq. (4) on each of the three digit groups (six
+        Phone-number match, Eq. (2) on each of the three digit groups (six
         step-function calls). Marks slots that match the target in every group.
         The bounds arrive as ciphertexts, so the target is never in the clear.
         """
@@ -118,8 +118,8 @@ class HEForensicTest:
 
     def detect_phone_exists(self, match_ctxt, max_count=32):
         """
-        Existence circuit (Section 4.5): sums the match decisions over all slots
-        and applies Eq. (1) once, so the response is a single bit.
+        Existence circuit (Section 4.4): sums the match decisions over all slots
+        and applies Eq. (1) once, so the response is a single decision.
         max_count is the public bound C on the number of matches.
         """
         ho = self.__ho

@@ -4,7 +4,7 @@ Section 6.3 and Table 7 of the paper.
 
 ## Task
 
-Check whether a given phone number appears in the call records of Niro, without disclosing the phonebook, the call history or the queried number. Niro is not enrolled in a connected service, so no server-side custodian exists; the call records left in the IVI are used as a proxy for custodian-held data. The investigator receives a single bit.
+Check whether a given phone number appears in the call records of Niro, without disclosing the phonebook, the call history or the queried number. Niro is not enrolled in a connected service, so no server-side custodian exists; the call records left in the IVI are used as a proxy for custodian-held data. The investigator receives a single decision.
 
 ## Data
 
@@ -14,15 +14,15 @@ The numbers were substituted after the experiments (middle digit group only, one
 
 ## Predicates
 
-- **Phone-number match**, Eq. (4) on each digit group, `HEForensicTest.detect_phone_match`. Each number is zero-padded to 11 digits, split into digit groups of 3, 4 and 4, and divided by 999, 9,999 and 9,999. An interval of half-width 1/2 around the target accepts exactly one integer per group, and the three group decisions are multiplied. Six step calls, 27 Btsp. The interval bounds are encrypted by the investigator.
-- **Existence circuit** (Section 4.5), `HEForensicTest.detect_phone_exists`. The match decisions are summed over all slots, shifted by 0.5, divided by the declared bound C, and passed through Eq. (1) once. One step call, 4 Btsp. C is a public upper bound on the expected number of matches; C = 32 for the main table.
+- **Phone-number match**, Eq. (2) on each digit group, `HEForensicTest.detect_phone_match`. Each number is zero-padded to 11 digits, split into digit groups of 3, 4 and 4, and divided by 999, 9,999 and 9,999. An interval of half-width 1/2 around the target accepts exactly one integer per group, and the three group decisions are multiplied. Six step calls, 27 Btsp. The interval bounds are encrypted by the investigator.
+- **Existence circuit** (Section 4.4), `HEForensicTest.detect_phone_exists`. The match decisions are summed over all slots, shifted by 0.5, divided by the declared bound C, and passed through Eq. (1) once. One step call, 4 Btsp. C is a public upper bound on the expected number of matches; C = 32 for the main table.
 - Rows without a number are substituted with the leading digit group 999, which no real number uses.
 
 The queries are the four numbers in the log, one variant of each with the last digit changed, two variants of the most frequent number with one digit changed in the first and in the middle group, and one unrelated number. A one-digit difference amounts to about 1e-3 in the first group and about 1e-4 in the two trailing groups, so the trailing groups are the harder case.
 
 ## Results (A100, 30 runs)
 
-For all eleven queries, the per-slot match decisions agreed with the plaintext baseline on all 32,768 slots and the existence bit was correct in every run. The existence value is the worst case over the 30 runs.
+For all eleven queries, the per-slot match decisions agreed with the plaintext baseline on all 32,768 slots and the existence decision was correct in every run. The existence value is the worst case over the 30 runs.
 
 | Queried number | Differing group | Matches (rows) | Existence value | Decision | Btsp. | Time (s) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ For all eleven queries, the per-slot match decisions agreed with the plaintext b
 
 Table 7 of the paper shows eight of these rows. † Differs from the first row only inside the masked middle group.
 
-The time is the match (2.87 to 2.89 s) plus the existence circuit (0.46 s). The per-slot match decisions carry a larger error than the existence bit, reaching 0.99999960 in the worst case for matching rows and 1.3e-7 for non-matching rows, because three digit-group decisions are multiplied with bootstrapping in between.
+The time is the match (2.87 to 2.89 s) plus the existence circuit (0.46 s). The per-slot match decisions carry a larger error than the existence decision, reaching 0.99999960 in the worst case for matching rows and 1.3e-7 for non-matching rows, because three digit-group decisions are multiplied with bootstrapping in between.
 
 The decisions remain unchanged when C is set to 32, 256 and 2,048 (checked on `010-$$$$-2924` and `010-$$$$-2222` in every run), so the investigator may declare a bound two orders of magnitude above the actual number of matches.
 
